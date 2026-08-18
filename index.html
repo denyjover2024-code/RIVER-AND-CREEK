@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iloilo City Flooded Barangays – Editable Mobile Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+html,body,#map{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef3f8}
+#map{width:100%}
+.panel{position:absolute;z-index:1000;background:rgba(255,255,255,.97);box-shadow:0 4px 20px rgba(0,0,0,.15);border-radius:12px;color:#17324d}
+#titlebox{top:12px;left:12px;width:min(390px,calc(100vw - 24px));padding:14px 16px}
+#titlebox h1{margin:0 0 6px;font-size:22px;line-height:1.15;color:#073763}
+#titlebox p{margin:0 0 8px;font-size:13px;line-height:1.35}
+.big{font-size:32px;font-weight:800;color:#0b69b7;line-height:1}
+.badge{display:inline-block;margin-top:6px;padding:4px 8px;border-radius:999px;background:#e8f2ff;font-size:12px;font-weight:700;color:#073763}
+.note{margin-top:9px;padding-top:8px;border-top:1px solid #dbe5ef;font-size:12px;line-height:1.4;color:#44576a}
+#legend{right:12px;top:12px;width:min(330px,calc(100vw - 24px));padding:12px 14px}
+#legend h3{margin:0 0 8px;font-size:16px;color:#073763}
+.legend-row{display:flex;align-items:center;gap:8px;font-size:12px;margin:5px 0}
+.sw{width:18px;height:12px;border:1px solid #41566d;border-radius:2px;display:inline-block}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:#073763}
+.line-sw{width:22px;height:0;display:inline-block;border-top:4px solid;border-radius:4px}
+#hydro-analysis{margin-top:9px;padding-top:8px;border-top:1px solid #dbe5ef;font-size:11.5px;line-height:1.4;color:#31485d}
+#hydro-analysis b{color:#073763}
+.hydro-list{display:block;margin:2px 0 5px;color:#52677a}
+.hydro-note{margin-top:5px;color:#6b7785;font-size:11px}
+.hydro-tooltip{background:rgba(4,37,62,.92);border:1px solid rgba(255,255,255,.8);color:#fff;font-weight:800;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+#districts{display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:9px;padding-top:8px;border-top:1px solid #dbe5ef;font-size:12px}
+#status{margin-top:9px;font-size:12px;line-height:1.35;color:#425466}
+.leaflet-popup-content{font-size:13px;line-height:1.45;min-width:240px}
+.leaflet-popup-content h3{margin:0 0 6px;color:#073763}
+.coord{font-family:monospace;font-size:12px;background:#f2f6fa;padding:2px 4px;border-radius:4px}
+.linkbar a{display:inline-block;margin:7px 6px 0 0;padding:5px 8px;border-radius:5px;background:#e8f3ff;color:#064f91;text-decoration:none;font-weight:700;font-size:12px}
+.leaflet-tooltip{font-size:11px}
+@media (max-width:700px){
+  #titlebox{width:calc(100vw - 24px)}
+  #legend{top:auto;bottom:12px;width:calc(100vw - 24px);max-height:44vh;overflow:auto}
+}
+
+:root{--safe-top:max(10px,env(safe-area-inset-top));--safe-right:max(10px,env(safe-area-inset-right));--safe-bottom:max(10px,env(safe-area-inset-bottom));--safe-left:max(10px,env(safe-area-inset-left));--navy:#073763;--shadow:0 8px 28px rgba(0,0,0,.20)}
+html,body{overflow:hidden}
+#map{height:100dvh}
+button,input,select,textarea{font:inherit;box-sizing:border-box}
+button{touch-action:manipulation}
+.fab{position:absolute;z-index:1200;border:none;border-radius:999px;color:#fff;font-weight:700;box-shadow:var(--shadow);padding:12px 14px}
+#editBtn{left:calc(var(--safe-left) + 10px);bottom:calc(var(--safe-bottom) + 14px);background:#f28e2b}
+#editBtn.active{background:#bd3b2e}
+#dataBtn{right:calc(var(--safe-right) + 10px);bottom:calc(var(--safe-bottom) + 14px);background:#073763}
+#topToggle{display:none;position:absolute;z-index:1250;top:calc(var(--safe-top) + 10px);left:calc(var(--safe-left) + 10px);border:0;border-radius:999px;background:#073763;color:#fff;padding:10px 12px;font-weight:700;box-shadow:var(--shadow)}
+.sheet{position:absolute;z-index:1300;left:calc(var(--safe-left) + 8px);right:calc(var(--safe-right) + 8px);bottom:calc(var(--safe-bottom) + 8px);background:rgba(255,255,255,.985);border:1px solid #d8e3ee;border-radius:22px 22px 16px 16px;box-shadow:var(--shadow);padding:14px;max-height:min(78dvh,680px);overflow:auto;transform:translateY(calc(100% + 30px));transition:transform .22s ease}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:44px;height:5px;border-radius:999px;background:#c8d5e2;margin:0 auto 12px}
+.sheet-close{position:absolute;top:10px;right:10px;border:0;border-radius:999px;background:#edf3f8;color:#073763;padding:8px 10px;font-weight:700}
+#editorSheet h3{margin:0 0 10px;color:#073763}
+.edit-note{font-size:12px;line-height:1.4;background:#fff7df;border:1px solid #f0d68a;padding:9px 10px;border-radius:10px;margin-bottom:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}.field label{font-size:11px;font-weight:700;color:#4b5f73}
+.field input,.field select,.field textarea{width:100%;border:1px solid #c8d5e2;border-radius:9px;padding:10px;background:#fff;color:#17324d;min-height:42px}.field textarea{min-height:68px;resize:vertical}.field input[readonly]{background:#f2f6fa}
+.form-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.form-actions button{border:0;border-radius:10px;padding:12px 10px;font-weight:800}#saveReport{background:#0b69b7;color:#fff}#removeReport{background:#fff1ef;color:#9a291e;border:1px solid #efc0bb}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.tools button,.file-label{border:1px solid #cbd8e6;border-radius:10px;background:#f7fafc;color:#073763;font-weight:700;padding:10px 8px;text-align:center;font-size:12px;cursor:pointer}.file-label input{display:none}.tools .danger{color:#9a291e;background:#fff3f1;border-color:#efc0bb}
+#overlayControls{margin-top:10px;padding-top:10px;border-top:1px solid #dbe5ef}
+#overlayControls h4{margin:0 0 7px;color:#073763;font-size:13px}
+.overlay-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:12px;border-bottom:1px solid #edf2f6}
+.overlay-toggle:last-child{border-bottom:0}
+.overlay-toggle span{display:flex;align-items:center;gap:8px}
+.overlay-toggle input{width:20px;height:20px;accent-color:#073763;flex:0 0 auto}
+#toast{position:absolute;z-index:1600;left:50%;bottom:calc(var(--safe-bottom) + 78px);transform:translate(-50%,20px);background:rgba(20,36,52,.95);color:#fff;padding:10px 13px;border-radius:10px;font-size:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;max-width:86vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){
+  #topToggle{display:block}
+  #titlebox{top:calc(var(--safe-top) + 8px);left:calc(var(--safe-left) + 8px);right:calc(var(--safe-right) + 8px);width:auto;max-height:44dvh;overflow:auto;transition:.22s;}
+  #titlebox.collapsed{transform:translateY(calc(-100% - 24px));opacity:0;pointer-events:none}
+  #legend{position:static;width:auto;max-height:none;overflow:visible;box-shadow:none;background:transparent;padding:0;border-radius:0}
+  #dataSheet #legend{display:block}
+  .leaflet-control-zoom{margin-top:calc(var(--safe-top) + 58px)!important;margin-left:calc(var(--safe-left) + 8px)!important}
+  .leaflet-control-layers{margin-bottom:72px!important}
+}
+@media(min-width:701px){
+  #dataSheet{width:360px;left:auto;right:12px;bottom:12px;transform:none;max-height:70vh}
+  #dataBtn,#dataSheet .sheet-close{display:none}
+  #editorSheet{width:390px;left:12px;right:auto}
+}
+
+
+/* Legend & Data interaction fix: keep legend in the sheet flow at every viewport width. */
+#dataSheet #legend{
+  position:static !important;
+  top:auto !important;
+  right:auto !important;
+  left:auto !important;
+  bottom:auto !important;
+  width:auto !important;
+  max-height:none !important;
+  overflow:visible !important;
+  box-shadow:none !important;
+  background:transparent !important;
+  padding:0 !important;
+  border-radius:0 !important;
+}
+
+/* Treat phones in portrait and landscape, plus small tablets, as touch-sheet layouts. */
+@media (max-width:1024px){
+  .leaflet-control-layers{display:none !important;}
+  #dataBtn{display:block !important;pointer-events:auto !important;}
+  #dataSheet{
+    transform:translateY(calc(100% + 30px)) !important;
+    pointer-events:none;
+    visibility:hidden;
+    opacity:0;
+  }
+  #dataSheet.open{
+    transform:translateY(0) !important;
+    pointer-events:auto;
+    visibility:visible;
+    opacity:1;
+  }
+  #dataSheet .sheet-close{display:block !important;pointer-events:auto !important;}
+}
+
+/* Desktop keeps the data panel available without requiring the floating button. */
+@media (min-width:1025px){
+  #dataSheet{
+    width:360px;
+    left:auto;
+    right:12px;
+    bottom:12px;
+    transform:none !important;
+    pointer-events:auto;
+    visibility:visible;
+    opacity:1;
+    max-height:70vh;
+  }
+  #dataBtn,#dataSheet .sheet-close{display:none !important;}
+}
+
+
+
+/* ===== 2026-08-18 interaction/layout fix =====
+   Keep primary controls always clickable and keep info/legend/editor panels
+   as hidden bottom sheets above the control dock. */
+#bottomControls{
+  position:absolute;
+  z-index:1750;
+  left:calc(var(--safe-left) + 8px);
+  right:calc(var(--safe-right) + 8px);
+  bottom:calc(var(--safe-bottom) + 8px);
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  max-width:660px;
+  margin:0 auto;
+  pointer-events:none;
+}
+#bottomControls button{pointer-events:auto;min-height:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottomControls .fab,#bottomControls #topToggle{
+  display:block !important;
+  position:static !important;
+  inset:auto !important;
+  transform:none !important;
+  width:100%;
+  border:none;
+  border-radius:999px;
+  color:#fff;
+  font-weight:800;
+  box-shadow:var(--shadow);
+  padding:11px 12px;
+}
+#bottomControls #topToggle{background:#0b69b7}
+#bottomControls #editBtn{background:#f28e2b}
+#bottomControls #editBtn.active{background:#bd3b2e}
+#bottomControls #dataBtn{background:#073763}
+
+/* The title panel is now a bottom sheet too. */
+#titlebox{
+  top:auto !important;
+  left:calc(var(--safe-left) + 8px) !important;
+  right:calc(var(--safe-right) + 8px) !important;
+  bottom:calc(var(--safe-bottom) + 68px) !important;
+  width:auto !important;
+  max-width:620px;
+  margin:0 auto;
+  max-height:min(68dvh,620px);
+  overflow:auto;
+  transform:translateY(calc(100% + 120px));
+  transition:transform .22s ease,opacity .18s ease,visibility .18s ease;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+#titlebox.open{
+  transform:translateY(0);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+#titlebox .sheet-close{display:block}
+
+/* All lower sheets stop above the dock, so Edit Flood is never covered. */
+.sheet{
+  bottom:calc(var(--safe-bottom) + 68px) !important;
+  max-height:min(72dvh,680px);
+}
+#dataSheet{
+  width:min(420px,calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
+  left:auto;
+  right:calc(var(--safe-right) + 8px);
+  transform:translateY(calc(100% + 120px)) !important;
+  pointer-events:none;
+  visibility:hidden;
+  opacity:0;
+}
+#dataSheet.open{
+  transform:translateY(0) !important;
+  pointer-events:auto;
+  visibility:visible;
+  opacity:1;
+}
+#dataBtn,#dataSheet .sheet-close{display:block !important}
+#editorSheet{
+  width:min(430px,calc(100vw - var(--safe-left) - var(--safe-right) - 16px));
+  left:calc(var(--safe-left) + 8px);
+  right:auto;
+}
+
+/* Remove earlier desktop/mobile rules that forced panels to remain visible. */
+@media(max-width:700px){
+  #titlebox{max-height:62dvh}
+  #dataSheet,#editorSheet{left:calc(var(--safe-left) + 8px);right:calc(var(--safe-right) + 8px);width:auto}
+  .leaflet-control-zoom{margin-top:calc(var(--safe-top) + 8px)!important;margin-left:calc(var(--safe-left) + 8px)!important}
+}
+@media(min-width:701px){
+  #dataSheet{right:calc(var(--safe-right) + 12px)}
+  #editorSheet{left:calc(var(--safe-left) + 12px)}
+}
+@media(max-width:420px){
+  #bottomControls{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  #bottomControls button{font-size:12px;padding:10px 7px;min-height:44px}
+}
+
+
+
+/* ===== Top Flood Reports viewer ===== */
+#reportToggle{
+  position:absolute;
+  z-index:1780;
+  top:calc(var(--safe-top) + 8px);
+  right:calc(var(--safe-right) + 8px);
+  border:0;
+  border-radius:999px;
+  background:#073763;
+  color:#fff;
+  padding:10px 14px;
+  min-height:42px;
+  font-weight:800;
+  box-shadow:var(--shadow);
+  cursor:pointer;
+  pointer-events:auto;
+}
+#reportToggle.open{background:#bd3b2e}
+#reportToggleCount{
+  display:inline-block;
+  min-width:22px;
+  margin-left:5px;
+  padding:2px 6px;
+  border-radius:999px;
+  background:rgba(255,255,255,.18);
+  text-align:center;
+}
+#reportPanel{
+  position:absolute;
+  z-index:1770;
+  top:calc(var(--safe-top) + 58px);
+  left:calc(var(--safe-left) + 8px);
+  right:calc(var(--safe-right) + 8px);
+  width:auto;
+  max-width:920px;
+  margin:0 auto;
+  padding:14px;
+  background:rgba(255,255,255,.985);
+  border:1px solid #d8e3ee;
+  border-radius:16px;
+  box-shadow:var(--shadow);
+  color:#17324d;
+  max-height:min(66dvh,650px);
+  overflow:hidden;
+  transform:translateY(calc(-100% - 90px));
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:transform .22s ease,opacity .18s ease,visibility .18s ease;
+}
+#reportPanel.open{
+  transform:translateY(0);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+}
+#reportPanel .sheet-close{display:block}
+.report-heading{padding-right:42px}
+.report-heading h3{margin:0 0 4px;color:#073763;font-size:18px}
+.report-subtitle{font-size:12px;line-height:1.35;color:#53677b}
+#reportSummary{margin:10px 0 9px;font-size:12px;font-weight:700;color:#31485d}
+.report-table-wrap{overflow:auto;max-height:min(52dvh,510px);border:1px solid #dbe5ef;border-radius:10px;background:#fff}
+.report-table{width:100%;min-width:800px;border-collapse:collapse;font-size:12px}
+.report-table th,.report-table td{padding:8px 9px;border-bottom:1px solid #e7eef4;text-align:left;vertical-align:top}
+.report-table th{position:sticky;top:0;z-index:2;background:#eef5fb;color:#073763;font-size:11px;text-transform:uppercase;letter-spacing:.02em}
+.report-table tbody tr{cursor:pointer}
+.report-table tbody tr:hover{background:#f4f9fd}
+.report-no{font-weight:800;color:#6a7a8a}
+.report-brgy{font-weight:800;color:#073763;white-space:nowrap}
+.report-level{white-space:nowrap}
+.severity-pill{display:inline-block;padding:3px 7px;border-radius:999px;font-size:10px;font-weight:800;color:#17324d;white-space:nowrap}
+.severity-pill.low{background:#ffe16a}
+.severity-pill.moderate{background:#f6a03c}
+.severity-pill.high{background:#db3a34;color:#fff}
+.severity-pill.qualitative{background:#7b61a8;color:#fff}
+.report-empty{padding:24px;text-align:center;color:#607487}
+@media(max-width:700px){
+  #reportToggle{font-size:12px;padding:9px 11px;min-height:40px}
+  #reportPanel{top:calc(var(--safe-top) + 54px);max-height:70dvh;padding:12px}
+  .report-heading h3{font-size:16px}
+  .report-table-wrap{max-height:57dvh}
+}
+
+
+/* ===== V9: Flood report form as a true map overlay ===== */
+#editorBackdrop{
+  position:absolute;inset:0;z-index:1790;background:rgba(7,25,43,.36);
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,visibility .18s ease;
+}
+#editorBackdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+#editorSheet{
+  z-index:1800 !important;
+  top:calc(var(--safe-top) + 64px) !important;
+  bottom:auto !important;
+  left:50% !important;
+  right:auto !important;
+  width:min(460px,calc(100vw - var(--safe-left) - var(--safe-right) - 20px)) !important;
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px) !important;
+  border-radius:18px !important;
+  transform:translate(-50%,-14px) scale(.985) !important;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .18s ease,opacity .18s ease,visibility .18s ease !important;
+  box-shadow:0 18px 50px rgba(0,0,0,.30) !important;
+}
+#editorSheet.open{
+  transform:translate(-50%,0) scale(1) !important;
+  opacity:1;visibility:visible;pointer-events:auto;
+}
+#editorSheet .sheet-handle{display:none}
+#editorSheet h3{padding-right:44px}
+@media(max-width:700px){
+  #editorSheet{
+    top:calc(var(--safe-top) + 54px) !important;
+    width:calc(100vw - var(--safe-left) - var(--safe-right) - 16px) !important;
+    max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 128px) !important;
+  }
+}
+
+/* Waterways stay visually above flood polygons but never steal map clicks. */
+.leaflet-pane.leaflet-hydro-pane{pointer-events:none !important}
+
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<button id="reportToggle" type="button" aria-controls="reportPanel" aria-expanded="false">📋 Reports <span id="reportToggleCount">56</span></button>
+<div id="reportPanel" aria-hidden="true">
+  <button id="closeReport" class="sheet-close" type="button" aria-label="Hide flood reports">✕</button>
+  <div class="report-heading">
+    <h3>Flood Reports</h3>
+    <div class="report-subtitle">Current Iloilo City flooded-barangay records. Tap a row to locate that barangay on the map.</div>
+  </div>
+  <div id="reportSummary">Loading reports…</div>
+  <div class="report-table-wrap">
+    <table class="report-table" aria-label="Iloilo City flood reports">
+      <thead><tr><th>No.</th><th>Barangay</th><th>District</th><th>Date</th><th>Time</th><th>Flood Level</th><th>Severity</th><th>Status</th></tr></thead>
+      <tbody id="reportRows"></tbody>
+    </table>
+  </div>
+</div>
+<div id="titlebox" class="panel" aria-hidden="true">
+  <button id="closeInfo" class="sheet-close" aria-label="Close map information">✕</button>
+  <h1>Iloilo City Flooded Barangays</h1>
+  <p><b>Editable boundary + geotag + waterway map</b> over satellite imagery. Waterways use the supplied OpenStreetMap/Overpass base code for <b>Dungon Creek</b>, <b>Iloilo River</b>, <b>Jaro Floodway</b>, <b>Calajunan Creek</b>, and <b>Batiano River</b>.</p>
+  <div class="big" id="floodCount">56</div>
+  <div>recorded flooded barangays</div>
+  <span class="badge">SitRep #1 · editable on this device</span>
+  <div class="note">Tap <b>Edit Flood</b>, then tap a barangay boundary to add or update date, time, flood height, affected area, status, and severity. Waterway geometry remains sourced from the supplied OpenStreetMap/Overpass code.</div>
+</div>
+<div id="bottomControls" aria-label="Map controls">
+  <button id="editBtn" class="fab">✎ Edit Flood</button>
+  <button id="topToggle" aria-label="Show map information">Map Info</button>
+  <button id="dataBtn" class="fab">Legend & Data</button>
+</div>
+<div id="dataSheet" class="sheet" aria-hidden="true">
+  <div class="sheet-handle"></div><button id="closeData" class="sheet-close">✕</button>
+  <div id="legend" class="panel">
+    <h3>Legend</h3>
+    <div class="legend-row"><span class="sw" style="background:#f9fbfd"></span> Non-flooded barangay boundary</div>
+    <div class="legend-row"><span class="sw" style="background:#ffe16a"></span> Flooded barangay – low</div>
+    <div class="legend-row"><span class="sw" style="background:#f6a03c"></span> Flooded barangay – moderate</div>
+    <div class="legend-row"><span class="sw" style="background:#db3a34"></span> Flooded barangay – high</div>
+    <div class="legend-row"><span class="sw" style="background:#7b61a8"></span> Qualitative / not indicated</div>
+    <div class="legend-row"><span class="dot"></span> Geotag marker / label point</div>
+    <div class="legend-row"><span class="line-sw" style="border-color:#00ffff;border-top-width:8px"></span> Dungon Creek</div>
+    <div class="legend-row"><span class="line-sw" style="border-color:#0066ff;border-top-width:10px"></span> Iloilo River</div>
+    <div class="legend-row"><span class="line-sw" style="border-color:#a14cff;border-top-width:8px"></span> Jaro Floodway</div>
+    <div class="legend-row"><span class="line-sw" style="border-color:#00c878;border-top-width:8px"></span> Calajunan Creek</div>
+    <div class="legend-row"><span class="line-sw" style="border-color:#00a6a6;border-top-width:9px"></span> Batiano River</div>
+    <div id="overlayControls">
+      <h4>Overlay Maps</h4>
+      <label class="overlay-toggle"><span><span class="line-sw" style="border-color:#00ffff;border-top-width:6px"></span>Dungon Creek</span><input type="checkbox" id="overlayDungon" checked></label>
+      <label class="overlay-toggle"><span><span class="line-sw" style="border-color:#0066ff;border-top-width:7px"></span>Iloilo River</span><input type="checkbox" id="overlayIloilo" checked></label>
+      <label class="overlay-toggle"><span><span class="line-sw" style="border-color:#a14cff;border-top-width:6px"></span>Jaro Floodway</span><input type="checkbox" id="overlayJaro" checked></label>
+      <label class="overlay-toggle"><span><span class="line-sw" style="border-color:#00c878;border-top-width:6px"></span>Calajunan Creek</span><input type="checkbox" id="overlayCalajunan" checked></label>
+      <label class="overlay-toggle"><span><span class="line-sw" style="border-color:#00a6a6;border-top-width:6px"></span>Batiano River</span><input type="checkbox" id="overlayBatiano" checked></label>
+      <label class="overlay-toggle"><span><span class="sw" style="background:#f6a03c"></span>Flooded barangays</span><input type="checkbox" id="overlayFloods" checked></label>
+      <label class="overlay-toggle"><span><span class="dot"></span>Flood geotags</span><input type="checkbox" id="overlayGeotags" checked></label>
+    </div>
+    <div id="districts"></div>
+    <div class="tools">
+      <button id="exportBtn">⬇ Export Backup</button>
+      <label class="file-label">⬆ Import Backup<input type="file" id="importFile" accept="application/json,.json"></label>
+      <button id="resetBtn" class="danger">↺ Reset Original 56</button>
+      <button id="fitBtn">⌖ Fit Iloilo City</button>
+      <button id="reloadHydroBtn" style="grid-column:1/-1">🌊 Show / Reload Waterways</button>
+    </div>
+    <div id="status">Loading Iloilo City barangay boundaries…</div>
+    <div id="hydro-analysis"><b>Hydrographic analysis:</b> loading Dungon Creek, Iloilo River, Jaro Floodway, Calajunan Creek, and Batiano River…</div>
+  </div>
+</div>
+<div id="editorBackdrop" aria-hidden="true"></div>
+<div id="editorSheet" class="sheet" aria-hidden="true">
+  <div class="sheet-handle"></div><button id="closeEditor" class="sheet-close">✕</button>
+  <h3 id="editorTitle">Flood Report</h3>
+  <div class="edit-note">Changes are saved in this phone/browser. Use <b>Export Backup</b> to preserve or transfer the updated flood list.</div>
+  <form id="reportForm">
+    <input type="hidden" id="f_psgc">
+    <div class="form-grid">
+      <div class="field full"><label>Barangay</label><input id="f_barangay" readonly></div>
+      <div class="field"><label>District</label><select id="f_district" required><option value="">Select district</option><option>Arevalo</option><option>City Proper</option><option>Jaro</option><option>La Paz</option><option>Lapuz</option><option>Mandurriao</option><option>Molo</option></select></div>
+      <div class="field"><label>Date Reported</label><input type="date" id="f_date" required></div>
+      <div class="field"><label>Time Reported</label><input type="time" id="f_time" required></div>
+      <div class="field"><label>Flood Height / Level</label><input type="text" id="f_level" placeholder="e.g. 18 inches / knee level" required></div>
+      <div class="field full"><label>Area/s Affected</label><textarea id="f_area" placeholder="Zone, street, sitio, subdivision, etc."></textarea></div>
+      <div class="field"><label>Status</label><input type="text" id="f_status" value="Flooded"></div>
+      <div class="field"><label>Severity / Map Color</label><select id="f_severity"><option value="low">Low – Yellow</option><option value="moderate">Moderate – Orange</option><option value="high">High – Red</option><option value="qualitative">Qualitative – Purple</option></select></div>
+    </div>
+    <div class="form-actions"><button type="submit" id="saveReport">Save Report</button><button type="button" id="removeReport">Remove Flood</button></div>
+  </form>
+</div>
+<div id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js" crossorigin="anonymous"></script>
+<script>
+const BASELINE_FLOODS = [{"no": 1, "district": "Arevalo", "sitrep": "Sooc", "official": "So-oc", "psgc": "0631000171", "area": "Sooc Proper, Project 2, Project 7", "time": "6:56 AM", "date": "August 18, 2026", "level": "5-8 inches", "status": "Flooded", "severity": "low"}, {"no": 2, "district": "City Proper", "sitrep": "San Jose", "official": "San Jose (City Proper)", "psgc": "0631000200", "area": "Corner Mabini St. (Shell to AGTS) and corner De Leon St. (Solid Mktg.)", "time": "9:25 PM", "date": "August 17, 2026", "level": "2-3 inches", "status": "Flooded", "severity": "low"}, {"no": 3, "district": "City Proper", "sitrep": "Inday", "official": "Inday", "psgc": "0631000070", "area": "M. Ybiernas Street, Area 4 footway, Area 3 in front of Brgy. Hall", "time": "11:40 PM", "date": "August 17, 2026", "level": "4-14 inches", "status": "Flooded", "severity": "moderate"}, {"no": 4, "district": "City Proper", "sitrep": "Jalandoni Wilson", "official": "Jalandoni-Wilson", "psgc": "0631000074", "area": "Wilson Road", "time": "11:22 PM", "date": "August 17, 2026", "level": "2-3 inches", "status": "Subsided at 11:59 PM", "severity": "low"}, {"no": 5, "district": "City Proper", "sitrep": "Timawa Tanza Zone 2", "official": "Timawa Tanza II", "psgc": "0631000186", "area": "Zones 2, 3, 4 and 5", "time": "11:00 PM", "date": "August 17, 2026", "level": "2-3 inches", "status": "Flooded", "severity": "low"}, {"no": 6, "district": "Jaro", "sitrep": "Balabago", "official": "Balabago", "psgc": "0631000010", "area": "Zone 2A; Zone 2B Grajo; Zone 3; Zone 4; Landheights; Alta Tierra", "time": "9:27 PM", "date": "August 17, 2026", "level": "3-10 inches", "status": "Flooded", "severity": "low"}, {"no": 7, "district": "Jaro", "sitrep": "Cuartero", "official": "Cuartero", "psgc": "0631000040", "area": "Zone 4", "time": "9:40 PM", "date": "August 17, 2026", "level": "6.8 inches", "status": "Flooded", "severity": "low"}, {"no": 8, "district": "Jaro", "sitrep": "Calubihan", "official": "Calubihan", "psgc": "0631000078", "area": "Zones 1 and 2", "time": "9:40 PM", "date": "August 17, 2026", "level": "19-37 inches", "status": "Flooded", "severity": "high"}, {"no": 9, "district": "Jaro", "sitrep": "Montinola", "official": "Montinola", "psgc": "0631000112", "area": "Zones 1, 4, 5 and 7", "time": "9:45 PM", "date": "August 17, 2026", "level": "15-17 inches", "status": "Flooded", "severity": "moderate"}, {"no": 10, "district": "Jaro", "sitrep": "San Isidro", "official": "San Isidro (Jaro)", "psgc": "0631000151", "area": "Zones 6 and 8; Zone 8 Italian area", "time": "9:58 PM", "date": "August 17, 2026", "level": "2-5 inches", "status": "Flooded", "severity": "low"}, {"no": 11, "district": "Jaro", "sitrep": "Dungon A", "official": "Dungon A", "psgc": "0631000050", "area": "Zones 6 and 7", "time": "10:00 PM", "date": "August 17, 2026", "level": "15-17 inches", "status": "Flooded", "severity": "moderate"}, {"no": 12, "district": "Jaro", "sitrep": "MH Del Pilar", "official": "Marcelo H. del Pilar", "psgc": "0631000106", "area": "Zones 1 and 2", "time": "10:00 PM", "date": "August 17, 2026", "level": "12-18 inches", "status": "Flooded", "severity": "moderate"}, {"no": 13, "district": "Jaro", "sitrep": "Dungon B", "official": "Dungon B", "psgc": "0631000051", "area": "Zones 2, 4, 6 and 8", "time": "10:30 PM", "date": "August 17, 2026", "level": "15 inches", "status": "Flooded", "severity": "moderate"}, {"no": 14, "district": "Jaro", "sitrep": "Taytay Zone 2", "official": "Taytay Zone II", "psgc": "0631000182", "area": "Zone 2", "time": "10:30 PM", "date": "August 17, 2026", "level": "15 inches", "status": "Flooded", "severity": "moderate"}, {"no": 15, "district": "Jaro", "sitrep": "Quintin Salas", "official": "Quintin Salas", "psgc": "0631000135", "area": "Alta Tierra; Zones 1, 2 and 3", "time": "10:30 PM", "date": "August 17, 2026", "level": "15 inches / knee level", "status": "Flooded", "severity": "moderate"}, {"no": 16, "district": "Jaro", "sitrep": "San Roque", "official": "San Roque", "psgc": "0631000161", "area": "Zone 6", "time": "10:50 PM", "date": "August 17, 2026", "level": "4 inches", "status": "Flooded", "severity": "low"}, {"no": 17, "district": "Jaro", "sitrep": "Ma. Cristina", "official": "Maria Cristina", "psgc": "0631000108", "area": "Zone 2; Ma. Cristina Extension; Lopez Jaena St.", "time": "10:50 PM", "date": "August 17, 2026", "level": "4 inches", "status": "Flooded", "severity": "low"}, {"no": 18, "district": "Jaro", "sitrep": "Sambag", "official": "Sambag", "psgc": "0631000144", "area": "Zone 7", "time": "10:50 PM", "date": "August 17, 2026", "level": "36-50 inches", "status": "Flooded", "severity": "high"}, {"no": 19, "district": "Jaro", "sitrep": "M.V. Hechanova", "official": "M. V. Hechanova", "psgc": "0631000098", "area": "Karzada and Montinola", "time": "10:52 PM", "date": "August 17, 2026", "level": "18 inches", "status": "Flooded", "severity": "moderate"}, {"no": 20, "district": "Jaro", "sitrep": "CC El-98", "official": "El 98 Castilla", "psgc": "0631000034", "area": "Castilla St.", "time": "11:00 PM", "date": "August 17, 2026", "level": "13 inches inside houses; 2.5 inches street", "status": "Flooded", "severity": "moderate"}, {"no": 21, "district": "Jaro", "sitrep": "Our Lady of Lourdes", "official": "Our Lady Of Lourdes", "psgc": "0631000124", "area": "Zones 3 and 6", "time": "11:00 PM", "date": "August 17, 2026", "level": "15-45 inches", "status": "Flooded", "severity": "high"}, {"no": 22, "district": "Jaro", "sitrep": "Tagbac", "official": "Tagbac", "psgc": "0631000179", "area": "Zone 1", "time": "10:30 PM", "date": "August 17, 2026", "level": "Knee level", "status": "Flooded", "severity": "qualitative"}, {"no": 23, "district": "Jaro", "sitrep": "Bito-on", "official": "Bito-on", "psgc": "0631000019", "area": "New Site", "time": "11:30 PM", "date": "August 17, 2026", "level": "Not indicated", "status": "Flooded", "severity": "qualitative"}, {"no": 24, "district": "Jaro", "sitrep": "Our Lady of Fatima", "official": "Our Lady Of Fatima", "psgc": "0631000084", "area": "Zones 1, 2 and 3", "time": "9:25 PM / 10:56 PM / 11:30 PM", "date": "August 17, 2026", "level": "5-11 inches", "status": "Flooded", "severity": "low"}, {"no": 25, "district": "Jaro", "sitrep": "San Vicente", "official": "San Vicente", "psgc": "0631000163", "area": "Zones 2, 3, 4 and 6", "time": "12:25 AM", "date": "August 17, 2026", "level": "2-20 inches", "status": "Flooded", "severity": "moderate"}, {"no": 26, "district": "La Paz", "sitrep": "Bantud", "official": "Bantud", "psgc": "0631000015", "area": "Portion of Dicen St.", "time": "9:45 PM", "date": "August 17, 2026", "level": "19-37 inches", "status": "Flooded", "severity": "high"}, {"no": 27, "district": "La Paz", "sitrep": "Baldoza", "official": "Baldoza", "psgc": "0631000012", "area": "Zones 1-5", "time": "9:45 PM", "date": "August 17, 2026", "level": "3-5 inches", "status": "Flooded", "severity": "low"}, {"no": 28, "district": "La Paz", "sitrep": "Rizal", "official": "Rizal", "psgc": "0631000202", "area": "Zone 5", "time": "9:45 PM", "date": "August 17, 2026", "level": "5-10 inches", "status": "Flooded", "severity": "low"}, {"no": 29, "district": "La Paz", "sitrep": "Magdalo", "official": "Magdalo", "psgc": "0631000101", "area": "Beside St. Therese to La Paz Public Market; Zone 2 (IMAP School); going to ISAT U", "time": "10:35 PM", "date": "August 17, 2026", "level": "8.9 inches", "status": "Flooded", "severity": "low"}, {"no": 30, "district": "La Paz", "sitrep": "Magsaysay Village, La Paz", "official": "Magsaysay Village", "psgc": "0631000103", "area": "Covered gym; portion of Zone PGH; Calle Uno", "time": "10:35 PM", "date": "August 17, 2026", "level": "8.9 inches", "status": "Flooded", "severity": "low"}, {"no": 31, "district": "La Paz", "sitrep": "Divinagracia", "official": "Divinagracia", "psgc": "0631000046", "area": "Zones 1-6", "time": "11:45 PM", "date": "August 17, 2026", "level": "5-10 inches", "status": "Flooded", "severity": "low"}, {"no": 32, "district": "La Paz", "sitrep": "San Isidro", "official": "San Isidro (La Paz)", "psgc": "0631000199", "area": "Portion in Zone 1; 49 Street; Zone 2", "time": "11:45 PM", "date": "August 17, 2026", "level": "5-10 inches", "status": "Flooded", "severity": "low"}, {"no": 33, "district": "La Paz", "sitrep": "Lopez Jaena Sur", "official": "Lopez Jaena Sur", "psgc": "0631000096", "area": "Iglesia and LPNHS", "time": "11:45 PM", "date": "August 17, 2026", "level": "5-10 inches", "status": "Flooded", "severity": "low"}, {"no": 34, "district": "La Paz", "sitrep": "Ticud", "official": "Ticud", "psgc": "0631000183", "area": "Zone 3", "time": "6:30 AM", "date": "August 18, 2026", "level": "3-5 inches", "status": "Flooded", "severity": "low"}, {"no": 35, "district": "Lapuz", "sitrep": "Don Esteban", "official": "Don Esteban-Lapuz", "psgc": "0631000047", "area": "Extension Zone 7", "time": "10:30 PM", "date": "August 17, 2026", "level": "12-16 inches", "status": "Flooded", "severity": "moderate"}, {"no": 36, "district": "Lapuz", "sitrep": "Sinikway", "official": "Sinikway", "psgc": "0631000014", "area": "Blocks 4, 6, 7, 9, 10, 11 and 12", "time": "9:55 PM", "date": "August 17, 2026", "level": "8-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 37, "district": "Lapuz", "sitrep": "Lapuz Norte", "official": "Lapuz Norte", "psgc": "0631000087", "area": "Sitio Proper and Sapa", "time": "11:00 PM", "date": "August 17, 2026", "level": "10-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 38, "district": "Lapuz", "sitrep": "Loboc", "official": "Loboc-Lapuz", "psgc": "0631000094", "area": "San Lorenzo Village and Holy Family", "time": "11:00 PM", "date": "August 17, 2026", "level": "8-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 39, "district": "Mandurriao", "sitrep": "Airport", "official": "Airport", "psgc": "0631000004", "area": "Zone 1; Zone 2; Escarilla Subdivision; NHA", "time": "9:37 PM", "date": "August 17, 2026", "level": "3-24 inches", "status": "Flooded", "severity": "moderate"}, {"no": 40, "district": "Mandurriao", "sitrep": "Calahunan", "official": "Calahunan", "psgc": "0631000030", "area": "Zones 1 and 2; Zone 7 Anaros", "time": "10:30 PM", "date": "August 17, 2026", "level": "3-17 inches", "status": "Flooded", "severity": "moderate"}, {"no": 41, "district": "Mandurriao", "sitrep": "PHHC Blk 17", "official": "PHHC Block 17", "psgc": "0631000127", "area": "Block 28 (Phase 1)", "time": "10:45 PM", "date": "August 17, 2026", "level": "20-24 inches", "status": "Flooded", "severity": "moderate"}, {"no": 42, "district": "Mandurriao", "sitrep": "Oñate De Leon", "official": "Oñate de Leon", "psgc": "0631000120", "area": "Happy Homes; De Leon going to Imperial 4", "time": "11:10 PM", "date": "August 17, 2026", "level": "12-14 inches", "status": "Flooded", "severity": "moderate"}, {"no": 43, "district": "Mandurriao", "sitrep": "Navais", "official": "Navais", "psgc": "0631000115", "area": "Front of Brgy. Hall/Pueblo; Sitio Pahu; Asinan; Sapa; Ubos; Acacia", "time": "11:10 PM-11:30 PM", "date": "August 17, 2026", "level": "4-20 inches", "status": "Flooded", "severity": "moderate"}, {"no": 44, "district": "Mandurriao", "sitrep": "Bakhaw", "official": "Bakhaw", "psgc": "0631000009", "area": "Markopa St.; Garangan St.; Punta Dike Zone 4; Datilis Zone 6", "time": "11:30 PM", "date": "August 17, 2026", "level": "5-17 inches", "status": "Flooded", "severity": "moderate"}, {"no": 45, "district": "Mandurriao", "sitrep": "Taft north", "official": "Buhang Taft North", "psgc": "0631000025", "area": "Zones 1, 4, 6 and 7", "time": "10:30 PM", "date": "August 17, 2026", "level": "10-45 inches", "status": "Flooded", "severity": "high"}, {"no": 46, "district": "Mandurriao", "sitrep": "Tabucan", "official": "Tabucan", "psgc": "0631000176", "area": "Zyron-7/11; Calle Onse; Likod Solana", "time": "11:30 PM", "date": "August 17, 2026", "level": "10-19 inches", "status": "Flooded", "severity": "moderate"}, {"no": 47, "district": "Mandurriao", "sitrep": "Q. Abeto", "official": "Abeto Mirasol Taft South", "psgc": "0631000178", "area": "Mirasol Street", "time": "11:30 PM", "date": "August 17, 2026", "level": "8 inches", "status": "Flooded", "severity": "low"}, {"no": 48, "district": "Mandurriao", "sitrep": "Hibao-an Sur", "official": "Hibao-an Sur", "psgc": "0631000067", "area": "Sacred; Carabao Trail", "time": "11:50 PM", "date": "August 17, 2026", "level": "6-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 49, "district": "Mandurriao", "sitrep": "PHHC Blk 22", "official": "PHHC Block 22 NHA", "psgc": "0631000128", "area": "All streets", "time": "11:50 PM", "date": "August 17, 2026", "level": "8-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 50, "district": "Mandurriao", "sitrep": "Pali Benedicto", "official": "Pale Benedicto Rizal", "psgc": "0631000196", "area": "Zone 1 (Rizal, Mercury area, Bangga area); Zone 2 (Brgy. Hall, PLDT area); Zone 3 Carabao Trail; Zone 5 Buhawi; Capaque", "time": "11:30 PM", "date": "August 17, 2026", "level": "6-20 inches", "status": "Flooded", "severity": "moderate"}, {"no": 51, "district": "Mandurriao", "sitrep": "Bolilao", "official": "Bolilao", "psgc": "0631000021", "area": "Sitio Dike 1 Creek; Sitio Mainuswagon; Sitio Sooc", "time": "12:00 AM", "date": "August 17, 2026", "level": "Waist / tire / knee level", "status": "Flooded", "severity": "qualitative"}, {"no": 52, "district": "Mandurriao", "sitrep": "Dungon C", "official": "Dungon", "psgc": "0631000049", "area": "Zones 1, 2, 3, 4, 5 and 7; Candelaria St.; Juanico Compound", "time": "11:30 PM", "date": "August 17, 2026", "level": "5-12 inches", "status": "Flooded", "severity": "moderate"}, {"no": 53, "district": "Mandurriao", "sitrep": "Sta. Rosa", "official": "Santa Rosa", "psgc": "0631000165", "area": "Zones 1, 2, 3 and 4", "time": "11:30 AM", "date": "August 17, 2026", "level": "30-37 inches", "status": "Flooded", "severity": "high"}, {"no": 54, "district": "Molo", "sitrep": "Taal", "official": "Taal", "psgc": "0631000174", "area": "Not indicated", "time": "Not indicated", "date": "Not indicated", "level": "Not indicated", "status": "Flooded", "severity": "qualitative"}, {"no": 55, "district": "Molo", "sitrep": "Calumpang", "official": "Calumpang", "psgc": "0631000032", "area": "Not indicated", "time": "Not indicated", "date": "Not indicated", "level": "Not indicated", "status": "Flooded", "severity": "qualitative"}, {"no": 56, "district": "Molo", "sitrep": "San Juan", "official": "San Juan", "psgc": "0631000156", "area": "Zone 2; Health Center area", "time": "10:35 PM", "date": "August 17, 2026", "level": "10-19 inches", "status": "Flooded", "severity": "moderate"}];
+const colors = {low:'#ffe16a', moderate:'#f6a03c', high:'#db3a34', qualitative:'#7b61a8'};
+const map = L.map('map', {zoomControl:true, preferCanvas:true}).setView([10.7202,122.5621], 13);
+const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Imagery © Esri'}).addTo(map);
+const STORAGE_KEY = 'iloiloFloodMap_index4_editable_v1';
+function cloneBaseline(){ return JSON.parse(JSON.stringify(BASELINE_FLOODS)); }
+function validateRecords(payload){
+  const records = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.records) ? payload.records : null);
+  if(!records) return null;
+  const cleaned=[];
+  for(const r of records){
+    if(!r || !String(r.psgc||'').trim() || !String(r.official||r.barangay||'').trim()) continue;
+    cleaned.push({...r, psgc:String(r.psgc).trim(), official:String(r.official||r.barangay).trim(), status:String(r.status||'Flooded'), severity:['low','moderate','high','qualitative'].includes(r.severity)?r.severity:'low'});
+  }
+  return cleaned;
+}
+function loadRecords(){
+  try{ const raw=localStorage.getItem(STORAGE_KEY); if(!raw) return cloneBaseline(); return validateRecords(JSON.parse(raw)) || cloneBaseline(); }
+  catch(e){ return cloneBaseline(); }
+}
+function saveRecords(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({version:1,savedAt:new Date().toISOString(),records:currentRecords})); return true; }catch(e){ toast('Could not save locally. Export a backup instead.'); return false; } }
+let currentRecords = loadRecords();
+let floodByPSGC = new Map(currentRecords.map(f => [String(f.psgc), f]));
+const cityService = 'https://ulap-nga.georisk.gov.ph/arcgis/rest/services/PSA/BarangayPopMF/MapServer/0/query';
+const cityParams = new URLSearchParams({where:"city_name = 'Iloilo City'", outFields:'brgy_name,psgc_10d,city_name', returnGeometry:'true', outSR:'4326', f:'geojson'});
+const allCityGroup = L.featureGroup().addTo(map);
+const floodPolyGroup = L.featureGroup().addTo(map);
+const geotagGroup = L.featureGroup().addTo(map);
+const dungonCreekGroup = L.featureGroup().addTo(map);
+const iloiloRiverGroup = L.featureGroup().addTo(map);
+const jaroFloodwayGroup = L.featureGroup().addTo(map);
+const calajunanCreekGroup = L.featureGroup().addTo(map);
+const batianoRiverGroup = L.featureGroup().addTo(map);
+map.createPane('hydroPane');
+map.getPane('hydroPane').style.zIndex = 550;
+const floodGeoFeatures = [];
+const hydroGeoByName = {'Dungon Creek':[], 'Iloilo River':[], 'Jaro Floodway':[], 'Calajunan Creek':[], 'Batiano River':[]};
+let cityLoaded = false;
+let hydroLoaded = false;
+let editMode = false;
+let selectedCode = null;
+const polygonByCode = new Map();
+const markerByCode = new Map();
+const floodPolyByCode = new Map();
+const featureByCode = new Map();
+const featureNameByCode = new Map();
+const overpassEndpoints = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.nchc.org.tw/api/interpreter'
+];
+const HYDRO_CACHE_KEY = 'iloiloFloodMap_hydroCache_v2';
+const hydroQuery = `[out:json][timeout:35];(
+way["name"~"Dungon Creek",i](10.65,122.44,10.82,122.66);relation["name"~"Dungon Creek",i](10.65,122.44,10.82,122.66);
+way["name"~"Iloilo River",i](10.65,122.44,10.82,122.66);relation["name"~"Iloilo River",i](10.65,122.44,10.82,122.66);
+way["name"~"Jaro Floodway|Jaro River Floodway|Jaro River",i](10.65,122.44,10.82,122.66);relation["name"~"Jaro Floodway|Jaro River Floodway|Jaro River",i](10.65,122.44,10.82,122.66);
+way["name"~"Calajunan Creek|Calahunan Creek",i](10.65,122.44,10.82,122.66);relation["name"~"Calajunan Creek|Calahunan Creek",i](10.65,122.44,10.82,122.66);
+way["name"~"Batiano River|Baliano River",i](10.65,122.44,10.82,122.66);relation["name"~"Batiano River|Baliano River",i](10.65,122.44,10.82,122.66);
+);out tags geom;`;
+
+L.control.layers(null, {
+  'Dungon Creek': dungonCreekGroup,
+  'Iloilo River': iloiloRiverGroup,
+  'Jaro Floodway': jaroFloodwayGroup,
+  'Calajunan Creek': calajunanCreekGroup,
+  'Batiano River': batianoRiverGroup,
+  'Flooded barangays': floodPolyGroup,
+  'Flood geotags': geotagGroup
+}, {position:'bottomleft', collapsed:true}).addTo(map);
+
+function fmtCoord(v){ return (Math.round(v*1000000)/1000000).toFixed(6); }
+function styleNonFlooded(){ return {color:'#7d8ea0', weight:0.9, fillColor:'#ffffff', fillOpacity:0.03}; }
+function styleFlooded(f){ return {color:'#1f3347', weight:1.8, fillColor:colors[f.severity] || '#ffe16a', fillOpacity:0.50}; }
+
+function hydroName(raw){
+  const n = String(raw || '').toLowerCase();
+  if(n.includes('dungon creek')) return 'Dungon Creek';
+  if(n.includes('iloilo river')) return 'Iloilo River';
+  if(n.includes('jaro floodway') || n.includes('jaro river floodway') || n === 'jaro river') return 'Jaro Floodway';
+  if(n.includes('calajunan creek') || n.includes('calahunan creek')) return 'Calajunan Creek';
+  if(n.includes('batiano river') || n.includes('baliano river')) return 'Batiano River';
+  return null;
+}
+function latLngsFromGeometry(geometry){
+  return (geometry || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(p => [p.lat, p.lon]);
+}
+function geoLineFromLatLngs(latlngs, name){
+  return {type:'Feature', properties:{name}, geometry:{type:'LineString', coordinates:latlngs.map(([lat,lng]) => [lng,lat])}};
+}
+function lineScore(latlngs){
+  let sum = 0;
+  for(let i=1;i<latlngs.length;i++){
+    const a=latlngs[i-1], b=latlngs[i];
+    const dx=(b[1]-a[1])*Math.cos(((a[0]+b[0])/2)*Math.PI/180), dy=b[0]-a[0];
+    sum += Math.hypot(dx,dy);
+  }
+  return sum;
+}
+function segmentsFromOverpassElement(el){
+  const name = hydroName(el.tags && el.tags.name);
+  if(!name) return [];
+  const out = [];
+  const own = latLngsFromGeometry(el.geometry);
+  if(own.length > 1) out.push({name, latlngs:own});
+  for(const member of (el.members || [])){
+    const pts = latLngsFromGeometry(member.geometry);
+    if(pts.length > 1) out.push({name, latlngs:pts});
+  }
+  return out;
+}
+function addHydroSegments(data){
+  const grouped = {'Dungon Creek':[], 'Iloilo River':[], 'Jaro Floodway':[], 'Calajunan Creek':[], 'Batiano River':[]};
+  for(const el of (data.elements || [])){
+    for(const seg of segmentsFromOverpassElement(el)) grouped[seg.name].push(seg.latlngs);
+  }
+  const cfg = {
+    'Dungon Creek': {group:dungonCreekGroup, color:'#00ffff', weight:8},
+    'Iloilo River': {group:iloiloRiverGroup, color:'#0066ff', weight:10},
+    'Jaro Floodway': {group:jaroFloodwayGroup, color:'#a14cff', weight:8},
+    'Calajunan Creek': {group:calajunanCreekGroup, color:'#00c878', weight:8},
+    'Batiano River': {group:batianoRiverGroup, color:'#00a6a6', weight:9}
+  };
+  for(const name of Object.keys(grouped)){
+    let best = null;
+    for(const latlngs of grouped[name]){
+      const c = cfg[name];
+      L.polyline(latlngs, {pane:'hydroPane', color:'#001b33', weight:c.weight+4, opacity:.88, interactive:false}).addTo(c.group);
+      const line = L.polyline(latlngs, {pane:'hydroPane', color:c.color, weight:c.weight, opacity:1, interactive:false})
+        .bindPopup(`<b>${name}</b><br>Mapped waterway geometry from OpenStreetMap via Overpass.<br><small>Reference overlay only; not a modeled flood extent.</small>`)
+        .addTo(c.group);
+      hydroGeoByName[name].push(geoLineFromLatLngs(latlngs, name));
+      const score = lineScore(latlngs);
+      if(!best || score > best.score) best = {score, line};
+    }
+    if(best) best.line.bindTooltip(name, {permanent:true, direction:'center', className:'hydro-tooltip'});
+  }
+  map.attributionControl.addAttribution('Waterways © OpenStreetMap contributors');
+}
+function escapedList(names){
+  return names.map(n => n.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))).join(', ');
+}
+function runHydroAnalysis(){
+  if(!cityLoaded || !hydroLoaded) return;
+  const box = document.getElementById('hydro-analysis');
+  if(typeof turf === 'undefined'){
+    box.innerHTML = '<b>Hydrographic analysis:</b> waterways loaded, but the proximity library could not load.';
+    return;
+  }
+  const names=['Dungon Creek','Iloilo River','Jaro Floodway','Calajunan Creek','Batiano River'];
+  const result=Object.fromEntries(names.map(n=>[n,[]]));
+  for(const name of names){
+    const corridors = hydroGeoByName[name].map(line => {
+      try { return turf.buffer(line, 0.1, {units:'kilometers'}); } catch(e) { return null; }
+    }).filter(Boolean);
+    for(const item of floodGeoFeatures){
+      let hit = false;
+      for(const corridor of corridors){
+        try { if(turf.booleanIntersects(item.feature, corridor)){ hit = true; break; } } catch(e) {}
+      }
+      if(hit) result[name].push(item.rec.official);
+    }
+    result[name] = [...new Set(result[name])].sort((a,b)=>a.localeCompare(b));
+  }
+  const rows=names.map(name=>{
+    const list=result[name];
+    return `<b>${name}:</b> ${list.length} flooded barangay boundar${list.length===1?'y':'ies'} within/intersecting the corridor` +
+      `<span class="hydro-list">${list.length ? escapedList(list) : 'None identified from the loaded geometries.'}</span>`;
+  }).join('');
+  box.innerHTML = `<b>Hydrographic correlation · 100 m corridor</b><br>${rows}` +
+    `<div class="hydro-note">The 100 m corridor is a proximity screen around mapped waterway lines. Association does not establish that a waterway caused the reported flooding.</div>`;
+}
+function clearHydrography(){
+  [dungonCreekGroup,iloiloRiverGroup,jaroFloodwayGroup,calajunanCreekGroup,batianoRiverGroup].forEach(g=>g.clearLayers());
+  Object.keys(hydroGeoByName).forEach(name=>{ hydroGeoByName[name].length=0; });
+}
+function ensureAllWaterwaysVisible(){
+  const pairs=[['overlayDungon',dungonCreekGroup],['overlayIloilo',iloiloRiverGroup],['overlayJaro',jaroFloodwayGroup],['overlayCalajunan',calajunanCreekGroup],['overlayBatiano',batianoRiverGroup]];
+  pairs.forEach(([id,group])=>{
+    if(!map.hasLayer(group)) group.addTo(map);
+    const el=document.getElementById(id); if(el) el.checked=true;
+    if(group.bringToFront) group.bringToFront();
+  });
+}
+function hydroCoverage(data){
+  const names=new Set();
+  for(const el of ((data&&data.elements)||[])) for(const seg of segmentsFromOverpassElement(el)) names.add(seg.name);
+  return names;
+}
+function loadHydroCache(){
+  try{
+    const raw=localStorage.getItem(HYDRO_CACHE_KEY); if(!raw) return null;
+    const cached=JSON.parse(raw); return cached && Array.isArray(cached.elements) ? {elements:cached.elements} : null;
+  }catch(e){ return null; }
+}
+function saveHydroCache(data){
+  try{ localStorage.setItem(HYDRO_CACHE_KEY,JSON.stringify({savedAt:new Date().toISOString(),elements:(data&&data.elements)||[]})); }catch(e){}
+}
+async function fetchOverpassEndpoint(endpoint){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),16000);
+  try{
+    let r;
+    try{
+      r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:`data=${encodeURIComponent(hydroQuery)}`,signal:controller.signal});
+    }catch(postErr){
+      r=await fetch(`${endpoint}?data=${encodeURIComponent(hydroQuery)}`,{signal:controller.signal});
+    }
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data=await r.json();
+    if(!data || !Array.isArray(data.elements)) throw new Error('Invalid Overpass response');
+    return data;
+  }finally{ clearTimeout(timer); }
+}
+async function loadHydrography(forceReload=false){
+  const box=document.getElementById('hydro-analysis');
+  const cached=!forceReload ? loadHydroCache() : null;
+  if(cached && hydroCoverage(cached).size){
+    clearHydrography(); addHydroSegments(cached); hydroLoaded=true; ensureAllWaterwaysVisible();
+    box.innerHTML='<b>Hydrographic analysis:</b> cached waterways shown while live OpenStreetMap geometry is refreshed…';
+    if(cityLoaded) runHydroAnalysis();
+  }else{
+    box.innerHTML='<b>Hydrographic analysis:</b> loading all five waterways…';
+  }
+
+  const settled=await Promise.allSettled(overpassEndpoints.map(fetchOverpassEndpoint));
+  const merged=[]; const seen=new Set(); const errors=[];
+  for(const item of settled){
+    if(item.status==='fulfilled'){
+      for(const el of (item.value.elements||[])){
+        const geom=(el.geometry||[]); const name=(el.tags&&el.tags.name)||'';
+        const key=`${el.type||'x'}:${el.id||name}:${geom.length}:${geom[0]?.lat||''}:${geom[0]?.lon||''}:${geom[geom.length-1]?.lat||''}:${geom[geom.length-1]?.lon||''}`;
+        if(!seen.has(key)){ seen.add(key); merged.push(el); }
+      }
+    }else errors.push(item.reason?.message||String(item.reason||'request failed'));
+  }
+  const live={elements:merged};
+  const coverage=hydroCoverage(live);
+  if(coverage.size){
+    clearHydrography(); addHydroSegments(live); hydroLoaded=true; ensureAllWaterwaysVisible(); saveHydroCache(live);
+    if(cityLoaded) runHydroAnalysis();
+    const expected=['Dungon Creek','Iloilo River','Jaro Floodway','Calajunan Creek','Batiano River'];
+    const missing=expected.filter(n=>!coverage.has(n));
+    if(missing.length){
+      box.insertAdjacentHTML('afterbegin',`<div class="hydro-note"><b>Waterway load:</b> ${coverage.size}/5 mapped names returned. Still retrying can help if OpenStreetMap/Overpass is temporarily incomplete. Missing: ${escapedList(missing)}.</div>`);
+    }
+    return;
+  }
+  ensureAllWaterwaysVisible();
+  if(cached && hydroCoverage(cached).size){
+    box.insertAdjacentHTML('afterbegin','<div class="hydro-note"><b>Live refresh unavailable.</b> Showing the last cached waterway geometry instead.</div>');
+    return;
+  }
+  hydroLoaded=false;
+  box.innerHTML=`<b>Hydrographic overlay unavailable:</b> no mapped waterway geometry was returned from the available OpenStreetMap/Overpass servers${errors.length?` (${escapeHtml(errors[0])})`:''}. Tap <b>Show / Reload Waterways</b> to retry.`;
+}
+
+
+/* ===== V9: primary waterway geometry from WaterwayMap (OSM-derived) ===== */
+const VERIFIED_WATERWAY_SOURCES={
+  'Dungon Creek':{url:'https://waterwaymap.org/river/Dungon%20Creek%20001983954551/geometry.geojson',group:dungonCreekGroup,color:'#00ffff',weight:8,length:'7 km'},
+  'Iloilo River':{url:'https://waterwaymap.org/river/Iloilo%20River%20001983954122/geometry.geojson',group:iloiloRiverGroup,color:'#0066ff',weight:10,length:'14 km'},
+  'Jaro Floodway':{url:'https://waterwaymap.org/river/Jaro%20Floodway%20002618163328/geometry.geojson',group:jaroFloodwayGroup,color:'#a14cff',weight:8,length:'4 km'},
+  'Calajunan Creek':{url:'https://waterwaymap.org/river/Calajunan%20Creek%20001983954122/geometry.geojson',group:calajunanCreekGroup,color:'#00c878',weight:8,length:'9 km'},
+  'Batiano River':{url:'https://waterwaymap.org/river/Batiano%20River%20001837210660/geometry.geojson',group:batianoRiverGroup,color:'#00a6a6',weight:9,length:'11 km'}
+};
+
+/* Simplified OSM-derived paths are embedded as a guaranteed visual fallback.
+   Format is Leaflet [lat,lng]. Live GeoJSON above is preferred whenever available. */
+const VERIFIED_HYDRO_FALLBACK={
+  'Iloilo River':[[
+    [10.697483,122.484066],[10.694774,122.484395],[10.695536,122.485457],[10.694268,122.488165],
+    [10.694546,122.491121],[10.694879,122.495517],[10.694514,122.496746],[10.694038,122.501253],
+    [10.693334,122.503781],[10.694180,122.505904],[10.692461,122.508399],[10.691154,122.510678],
+    [10.691802,122.513788],[10.691312,122.515321],[10.692120,122.517399],[10.695154,122.518420],
+    [10.696173,122.520292],[10.695667,122.524097],[10.693737,122.524081],[10.693545,122.526966],
+    [10.697371,122.527644],[10.699701,122.534339],[10.700566,122.540272],[10.700219,122.543405],
+    [10.702080,122.548635],[10.701410,122.551848],[10.702243,122.556064],[10.701345,122.559192],
+    [10.702946,122.563246],[10.706034,122.568205],[10.703444,122.570014],[10.699843,122.571043],
+    [10.695139,122.573172],[10.696342,122.574692],[10.700456,122.576205],[10.700601,122.577944],
+    [10.696924,122.579994],[10.695246,122.581398],[10.692916,122.584537]
+  ]],
+  'Dungon Creek':[[
+    [10.744177,122.535580],[10.742266,122.535623],[10.740989,122.536483],[10.739961,122.537902],
+    [10.738715,122.539378],[10.737168,122.540706],[10.735144,122.542095],[10.733809,122.543296],
+    [10.732950,122.543771],[10.731566,122.545728],[10.730081,122.547080],[10.728816,122.546695],
+    [10.726497,122.546518],[10.725460,122.547920],[10.723967,122.549526],[10.722308,122.549829],
+    [10.720933,122.551288],[10.720179,122.552635],[10.721249,122.553043],[10.720516,122.553869],
+    [10.721017,122.555639],[10.720177,122.557594],[10.718846,122.556819],[10.717401,122.556723],
+    [10.715973,122.555926],[10.714445,122.556444],[10.713077,122.557316],[10.712225,122.559159],
+    [10.710963,122.560252],[10.710034,122.558539],[10.710355,122.557285],[10.709322,122.556188],
+    [10.707657,122.555245],[10.705537,122.555491],[10.703620,122.554700],[10.702000,122.554585]
+  ]],
+  'Calajunan Creek':[[
+    [10.737820,122.513627],[10.736857,122.514636],[10.735428,122.515983],[10.733510,122.515497],
+    [10.732598,122.515935],[10.731330,122.516127],[10.729999,122.516743],[10.727995,122.516844],
+    [10.726777,122.517538],[10.724892,122.517797],[10.723934,122.518631],[10.722862,122.518935],
+    [10.723192,122.519385],[10.721593,122.520712],[10.720795,122.520991],[10.719683,122.521085],
+    [10.717342,122.521328],[10.715660,122.522724],[10.714390,122.523703],[10.713196,122.524128],
+    [10.712228,122.523691],[10.711820,122.522528],[10.710958,122.522234],[10.710576,122.522440],
+    [10.709900,122.521615],[10.709106,122.520703],[10.708590,122.519935],[10.707676,122.519248],
+    [10.706917,122.519193],[10.706018,122.518553],[10.705096,122.518008],[10.705656,122.517897],
+    [10.705493,122.517123],[10.705156,122.516450],[10.704552,122.516635],[10.704603,122.515802],
+    [10.703445,122.514375],[10.702261,122.514493],[10.700801,122.514573],[10.700167,122.515954],
+    [10.699178,122.515693],[10.699241,122.514899],[10.700018,122.513523],[10.699181,122.513324],
+    [10.698203,122.514350],[10.697515,122.514623],[10.697540,122.514231],[10.698221,122.511567],
+    [10.697520,122.510953],[10.696257,122.512915],[10.695575,122.513585],[10.695065,122.512328],
+    [10.694892,122.511143],[10.693581,122.511338],[10.692709,122.511724],[10.691646,122.512722]
+  ]],
+  'Jaro Floodway':[[
+    [10.762155,122.551028],[10.760225,122.551063],[10.759799,122.551137],[10.758860,122.551540],
+    [10.758060,122.552310],[10.757494,122.553191],[10.751240,122.569373],[10.745850,122.582900],
+    [10.743919,122.587137],[10.743255,122.588632]
+  ]],
+  'Batiano River':[
+    [[10.698263,122.477893],[10.697698,122.479084],[10.697150,122.479234],[10.696253,122.479483],
+     [10.696869,122.480150],[10.697931,122.480377],[10.697835,122.481658],[10.697451,122.482109],
+     [10.696869,122.483134],[10.696880,122.483788],[10.697017,122.484164],[10.697483,122.484066]],
+    [[10.698263,122.477893],[10.697319,122.477689],[10.696586,122.477716],[10.695796,122.478123],
+     [10.695679,122.479540],[10.695237,122.480355],[10.694235,122.479389],[10.693666,122.479711],
+     [10.693271,122.481208],[10.692764,122.483016],[10.692237,122.485076],[10.691416,122.486165],
+     [10.690361,122.487882],[10.689854,122.490376],[10.688759,122.492216],[10.687895,122.493933],
+     [10.686587,122.496100],[10.685470,122.499018],[10.684718,122.500978],[10.683782,122.504806],
+     [10.683713,122.506850],[10.683139,122.509438],[10.682451,122.512061],[10.681692,122.513708],
+     [10.681162,122.516707],[10.681768,122.519537],[10.682206,122.522739],[10.682127,122.523860],
+     [10.682446,122.525338],[10.683170,122.526913],[10.684257,122.530214],[10.685342,122.532537],
+     [10.686136,122.534863],[10.686942,122.536408],[10.688010,122.539017],[10.689327,122.541136],
+     [10.690052,122.542813],[10.690145,122.544645],[10.691138,122.546396],[10.691578,122.547831],
+     [10.691104,122.548840],[10.690442,122.549626],[10.688798,122.551345],[10.688234,122.552058],
+     [10.688352,122.552785],[10.688969,122.553281],[10.689478,122.553850],[10.689330,122.554309],[10.688463,122.554457]],
+    [[10.700555,122.471099],[10.699956,122.471561],[10.699494,122.472167],[10.699472,122.472705],
+     [10.700178,122.473177],[10.700139,122.473601],[10.699788,122.474113],[10.699406,122.474690],
+     [10.698753,122.474706],[10.698674,122.475173],[10.697957,122.475430],[10.697836,122.476047],
+     [10.697124,122.476289],[10.697045,122.477099],[10.696702,122.477309],[10.696586,122.477716]]
+  ]
+};
+
+function normalizeWaterwayGeoJSON(raw){
+  if(!raw) return [];
+  if(raw.type==='Feature') raw=raw.geometry;
+  if(raw.type==='FeatureCollection'){
+    const lines=[]; for(const f of (raw.features||[])) lines.push(...normalizeWaterwayGeoJSON(f)); return lines;
+  }
+  if(raw.type==='LineString') return [raw.coordinates||[]];
+  if(raw.type==='MultiLineString') return raw.coordinates||[];
+  return [];
+}
+function drawVerifiedWaterway(name,raw,sourceLabel='live OSM-derived geometry'){
+  const cfg=VERIFIED_WATERWAY_SOURCES[name]; if(!cfg) return 0;
+  cfg.group.clearLayers(); hydroGeoByName[name].length=0;
+  const coordLines=normalizeWaterwayGeoJSON(raw);
+  let best=null,count=0;
+  for(const coords of coordLines){
+    const latlngs=(coords||[]).filter(p=>Array.isArray(p)&&Number.isFinite(+p[0])&&Number.isFinite(+p[1])).map(p=>[+p[1],+p[0]]);
+    if(latlngs.length<2) continue;
+    L.polyline(latlngs,{pane:'hydroPane',color:'#001b33',weight:cfg.weight+4,opacity:.90,interactive:false,lineCap:'round',lineJoin:'round'}).addTo(cfg.group);
+    const line=L.polyline(latlngs,{pane:'hydroPane',color:cfg.color,weight:cfg.weight,opacity:1,interactive:false,lineCap:'round',lineJoin:'round'}).addTo(cfg.group);
+    hydroGeoByName[name].push(geoLineFromLatLngs(latlngs,name));
+    const score=lineScore(latlngs); if(!best||score>best.score) best={score,line}; count++;
+  }
+  if(best){
+    best.line.bindTooltip(`${name} · ${cfg.length}`,{permanent:true,direction:'center',className:'hydro-tooltip',opacity:.96});
+  }
+  if(!map.hasLayer(cfg.group)) cfg.group.addTo(map);
+  if(cfg.group.bringToFront) cfg.group.bringToFront();
+  return count;
+}
+function fallbackGeoJSON(name){
+  const lines=VERIFIED_HYDRO_FALLBACK[name]||[];
+  return {type:'MultiLineString',coordinates:lines.map(line=>line.map(([lat,lng])=>[lng,lat]))};
+}
+async function fetchVerifiedWaterway(name){
+  const cfg=VERIFIED_WATERWAY_SOURCES[name];
+  const controller=new AbortController(); const timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const r=await fetch(cfg.url,{cache:'no-store',signal:controller.signal});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data=await r.json(); if(!normalizeWaterwayGeoJSON(data).length) throw new Error('empty geometry');
+    return {name,data,live:true};
+  }catch(err){ return {name,data:fallbackGeoJSON(name),live:false,error:err?.message||String(err)}; }
+  finally{clearTimeout(timer);}
+}
+async function loadVerifiedHydrography(forceReload=false){
+  const box=document.getElementById('hydro-analysis');
+  const names=Object.keys(VERIFIED_WATERWAY_SOURCES);
+  clearHydrography(); ensureAllWaterwaysVisible();
+
+  /* Draw guaranteed source-derived fallbacks immediately so waterways never start blank. */
+  let fallbackTotal=0;
+  for(const name of names) fallbackTotal+=drawVerifiedWaterway(name,fallbackGeoJSON(name),'embedded OSM-derived fallback');
+  hydroLoaded=fallbackTotal>0; ensureAllWaterwaysVisible();
+  box.innerHTML='<b>Waterways restored:</b> all five river/creek overlays are visible. Checking for full live OSM-derived geometry…'+
+    '<div class="hydro-note">If a live geometry request is blocked, the embedded OpenStreetMap-derived path remains visible.</div>';
+  if(cityLoaded&&hydroLoaded) runHydroAnalysis();
+
+  const results=await Promise.all(names.map(fetchVerifiedWaterway));
+  let liveCount=0;
+  for(const r of results){
+    if(r.live){ drawVerifiedWaterway(r.name,r.data,'WaterwayMap / OpenStreetMap'); liveCount++; }
+  }
+  hydroLoaded=true; ensureAllWaterwaysVisible();
+  try{map.attributionControl.addAttribution('Waterways: WaterwayMap.org / © OpenStreetMap contributors');}catch(e){}
+  const mode=liveCount===names.length?'all five full live geometries loaded':`${liveCount}/5 full live geometries loaded; embedded OSM-derived geometry retained for ${names.length-liveCount}`;
+  box.innerHTML=`<b>Waterways restored:</b> ${mode}. All five overlays are ON.`+
+    `<div class="hydro-note">Source geometry: WaterwayMap.org derived from OpenStreetMap. Colored lines are reference waterways, not modeled flood extents.</div>`;
+  if(cityLoaded) runHydroAnalysis();
+}
+
+function toDateInput(v){
+  if(!v || v==='Not indicated') return '';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const d=new Date(v); if(Number.isNaN(d.getTime())) return ''; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function toTimeInput(v){
+  if(!v || v==='Not indicated') return '';
+  if(/^\d{2}:\d{2}$/.test(v)) return v;
+  const m=String(v).match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i); if(!m) return '';
+  let h=Number(m[1]); const min=m[2]; const ap=m[3].toUpperCase(); if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return `${String(h).padStart(2,'0')}:${min}`;
+}
+function timeForDisplay(v){ if(!v) return ''; if(!/^\d{2}:\d{2}$/.test(v)) return v; let [h,m]=v.split(':').map(Number); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${h}:${String(m).padStart(2,'0')} ${ap}`; }
+function inferSeverity(level){
+  const s=String(level||'').toLowerCase(); if(!s) return 'qualitative'; if(/waist|chest|neck/.test(s)) return 'high'; if(/knee|tire/.test(s)) return 'moderate';
+  const nums=(s.match(/[0-9]+(?:\.[0-9]+)?/g)||[]).map(Number); if(!nums.length) return 'qualitative'; const max=Math.max(...nums); if(max>=36)return'high'; if(max>=12)return'moderate'; return'low';
+}
+function rebuildRecordMap(){ floodByPSGC=new Map(currentRecords.map(r=>[String(r.psgc),r])); }
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2600); }
+function setSheet(id,open){ const s=document.getElementById(id); s.classList.toggle('open',open); s.setAttribute('aria-hidden',open?'false':'true'); if(id==='editorSheet'){ const bg=document.getElementById('editorBackdrop'); if(bg){ bg.classList.toggle('open',!!open); bg.setAttribute('aria-hidden',open?'false':'true'); } } }
+function setInfo(open){ const box=document.getElementById('titlebox'); box.classList.toggle('open',!!open); box.setAttribute('aria-hidden',open?'false':'true'); }
+function setReportPanel(open){ const p=document.getElementById('reportPanel'); const b=document.getElementById('reportToggle'); const on=!!open; p.classList.toggle('open',on); p.setAttribute('aria-hidden',on?'false':'true'); b.classList.toggle('open',on); b.setAttribute('aria-expanded',on?'true':'false'); b.firstChild.nodeValue=on?'✕ Hide Reports ':'📋 Reports '; }
+function updateDistricts(){ const order=['Arevalo','City Proper','Jaro','La Paz','Lapuz','Mandurriao','Molo']; const counts={}; currentRecords.forEach(r=>counts[r.district]=(counts[r.district]||0)+1); document.getElementById('districts').innerHTML=order.map(d=>`<div><span>${d}</span><b>${counts[d]||0}</b></div>`).join(''); document.getElementById('floodCount').textContent=currentRecords.length; renderReports(); }
+
+function escapeHtml(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderReports(){
+  const count=document.getElementById('reportToggleCount');
+  const rows=document.getElementById('reportRows');
+  const summary=document.getElementById('reportSummary');
+  if(!count||!rows||!summary) return;
+  count.textContent=currentRecords.length;
+  const sev={low:0,moderate:0,high:0,qualitative:0};
+  currentRecords.forEach(r=>{ if(sev[r.severity]!==undefined) sev[r.severity]++; });
+  summary.textContent=`${currentRecords.length} report${currentRecords.length===1?'':'s'} · High ${sev.high} · Moderate ${sev.moderate} · Low ${sev.low} · Qualitative ${sev.qualitative}`;
+  const data=[...currentRecords].sort((a,b)=>(Number(a.no)||9999)-(Number(b.no)||9999)||String(a.official||'').localeCompare(String(b.official||'')));
+  if(!data.length){ rows.innerHTML='<tr><td colspan="8" class="report-empty">No flood reports are currently saved.</td></tr>'; return; }
+  rows.innerHTML=data.map(r=>{
+    const severity=['low','moderate','high','qualitative'].includes(r.severity)?r.severity:'qualitative';
+    return `<tr data-code="${escapeHtml(r.psgc)}" title="View ${escapeHtml(r.official)} on map">`+
+      `<td class="report-no">${escapeHtml(r.no||'')}</td>`+
+      `<td class="report-brgy">${escapeHtml(r.official||r.sitrep||'Barangay')}</td>`+
+      `<td>${escapeHtml(r.district||'')}</td>`+
+      `<td>${escapeHtml(r.date||'')}</td>`+
+      `<td>${escapeHtml(r.time||'')}</td>`+
+      `<td class="report-level">${escapeHtml(r.level||'')}</td>`+
+      `<td><span class="severity-pill ${severity}">${escapeHtml(severity.charAt(0).toUpperCase()+severity.slice(1))}</span></td>`+
+      `<td>${escapeHtml(r.status||'')}</td></tr>`;
+  }).join('');
+  rows.querySelectorAll('tr[data-code]').forEach(tr=>tr.addEventListener('click',()=>{
+    const code=tr.dataset.code; const layer=polygonByCode.get(code);
+    setReportPanel(false);
+    if(layer){ map.fitBounds(layer.getBounds(),{padding:[44,44],maxZoom:16}); setTimeout(()=>{try{layer.openPopup();}catch(e){}},220); }
+    else toast('Barangay boundary is not loaded yet.');
+  }));
+}
+
+function setOverlayVisible(group,show){
+  if(show){ if(!map.hasLayer(group)) group.addTo(map); }
+  else if(map.hasLayer(group)) map.removeLayer(group);
+}
+function syncOverlayCheckboxes(){
+  const pairs=[['overlayDungon',dungonCreekGroup],['overlayIloilo',iloiloRiverGroup],['overlayJaro',jaroFloodwayGroup],['overlayCalajunan',calajunanCreekGroup],['overlayBatiano',batianoRiverGroup],['overlayFloods',floodPolyGroup],['overlayGeotags',geotagGroup]];
+  pairs.forEach(([id,group])=>{const el=document.getElementById(id);if(el)el.checked=map.hasLayer(group);});
+}
+function rebuildFloodPolygonOverlay(){
+  floodPolyGroup.clearLayers();
+  floodPolyByCode.clear();
+  currentRecords.forEach(rec=>{
+    const code=String(rec.psgc); const feature=featureByCode.get(code); if(!feature)return;
+    const highlight=L.geoJSON(feature,{interactive:false,style:()=>styleFlooded(rec)});
+    highlight.eachLayer(l=>floodPolyByCode.set(code,l));
+    highlight.eachLayer(l=>floodPolyGroup.addLayer(l));
+  });
+}
+
+function createOrUpdateMarker(code,layer,rec){
+  let marker=markerByCode.get(code); const center=layer.getBounds().getCenter();
+  if(!rec){ if(marker){geotagGroup.removeLayer(marker);markerByCode.delete(code);} return; }
+  if(!marker){ marker=L.circleMarker(center,{radius:5,color:'#073763',weight:1.5,fillColor:colors[rec.severity]||'#ffe16a',fillOpacity:1}); geotagGroup.addLayer(marker); markerByCode.set(code,marker); }
+  marker.setLatLng(center); marker.setStyle({fillColor:colors[rec.severity]||'#ffe16a'}); marker.bindTooltip(`${rec.official}<br>${fmtCoord(center.lat)}, ${fmtCoord(center.lng)}`,{direction:'top',sticky:true}); marker.bindPopup(popupHtml(rec,center));
+  marker.off('click'); marker.on('click',()=>{if(editMode){marker.closePopup();openEditor(code);}});
+}
+function refreshFloodLayers(){
+  rebuildRecordMap(); floodGeoFeatures.length=0;
+  polygonByCode.forEach((layer,code)=>{
+    const rec=floodByPSGC.get(code); const feature=featureByCode.get(code);
+    layer.setStyle(styleNonFlooded()); layer.unbindPopup(); layer.unbindTooltip();
+    if(rec){ const center=layer.getBounds().getCenter(); layer.bindPopup(popupHtml(rec,center)); layer.bindTooltip(rec.official,{sticky:true,direction:'auto'}); if(feature) floodGeoFeatures.push({rec,feature}); }
+    createOrUpdateMarker(code,layer,rec);
+  });
+  rebuildFloodPolygonOverlay();
+  updateDistricts(); syncOverlayCheckboxes(); if(cityLoaded&&hydroLoaded)runHydroAnalysis();
+}
+function setEditMode(on){ editMode=!!on; const b=document.getElementById('editBtn'); b.classList.toggle('active',editMode); b.textContent=editMode?'✓ Edit ON':'✎ Edit Flood'; if(editMode){ setReportPanel(false); setInfo(false); setSheet('dataSheet',false); } const hp=map.getPane('hydroPane'); if(hp) hp.style.pointerEvents=editMode?'none':''; toast(editMode?'Edit mode ON — tap any barangay boundary.':'Edit mode OFF'); }
+function openEditor(code){
+  const layer=polygonByCode.get(code); if(!layer)return; selectedCode=code; const rec=floodByPSGC.get(code); const name=rec?.official||featureNameByCode.get(code)||'Barangay';
+  document.getElementById('editorTitle').textContent=rec?'Edit Flood Report':'Add Flood Report'; document.getElementById('f_psgc').value=code; document.getElementById('f_barangay').value=name; document.getElementById('f_district').value=rec?.district||''; document.getElementById('f_date').value=toDateInput(rec?.date)||new Date().toLocaleDateString('en-CA'); document.getElementById('f_time').value=toTimeInput(rec?.time)||''; document.getElementById('f_level').value=rec?.level&&rec.level!=='Not indicated'?rec.level:''; document.getElementById('f_area').value=rec?.area&&rec.area!=='Not indicated'?rec.area:''; document.getElementById('f_status').value=rec?.status||'Flooded'; document.getElementById('f_severity').value=rec?.severity||'low'; document.getElementById('removeReport').style.display=rec?'block':'none'; setReportPanel(false); setInfo(false); setSheet('dataSheet',false); setSheet('editorSheet',true);
+}
+function closeEditor(){setSheet('editorSheet',false);selectedCode=null;}
+
+function popupHtml(f, center){
+  const maps = `https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lng}`;
+  const earth = `https://earth.google.com/web/search/${center.lat},${center.lng}`;
+  const alias = f.sitrep.toLowerCase() === f.official.toLowerCase() ? '' : `<div><b>SitRep name:</b> ${f.sitrep}</div>`;
+  return `<h3>${f.official}</h3>${alias}<div><b>District:</b> ${f.district}</div><div><b>Area/s affected:</b> ${f.area}</div><div><b>Time reported:</b> ${f.time}</div><div><b>Date reported:</b> ${f.date}</div><div><b>Reported flood level:</b> ${f.level}</div><div><b>Status:</b> ${f.status}</div><div><b>PSGC:</b> ${f.psgc}</div><div><b>Geotag:</b> <span class="coord">${fmtCoord(center.lat)}, ${fmtCoord(center.lng)}</span></div><div class="linkbar"><a target="_blank" rel="noopener" href="${earth}">Google Earth</a><a target="_blank" rel="noopener" href="${maps}">Google Maps</a></div>`;
+}
+
+fetch(`${cityService}?${cityParams.toString()}`)
+  .then(r => { if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .then(data => {
+    const cityLayer = L.geoJSON(data, {
+      style: feature => styleNonFlooded(),
+      onEachFeature: (feature, layer) => {
+        const code=String(feature.properties.psgc_10d); polygonByCode.set(code,layer); featureByCode.set(code,feature); featureNameByCode.set(code,feature.properties.brgy_name||'Barangay'); allCityGroup.addLayer(layer);
+        layer.on('click',()=>{ if(editMode){ layer.closePopup(); openEditor(code); } });
+        layer.on({mouseover:e=>e.target.setStyle({weight:1.5,fillOpacity:.08}),mouseout:e=>e.target.setStyle(styleNonFlooded())});
+      }
+    }).addTo(map);
+    const bounds=cityLayer.getBounds(); if(bounds.isValid()){map.fitBounds(bounds,{padding:[18,18]});map.setMaxBounds(bounds.pad(.10)); window.iloiloCityBounds=bounds;}
+    cityLoaded=true; refreshFloodLayers(); document.getElementById('status').innerHTML='<b>Ready:</b> official Iloilo City barangay boundaries loaded. Use <b>Overlay Maps</b> to show/hide Dungon Creek, Iloilo River, Jaro Floodway, Calajunan Creek, Batiano River, flooded barangays, and geotags.';
+  })
+  .catch(err => { document.getElementById('status').innerHTML=`<b>Could not load the live boundary service.</b> ${err.message}`; });
+
+
+[['overlayDungon',dungonCreekGroup],['overlayIloilo',iloiloRiverGroup],['overlayJaro',jaroFloodwayGroup],['overlayCalajunan',calajunanCreekGroup],['overlayBatiano',batianoRiverGroup],['overlayFloods',floodPolyGroup],['overlayGeotags',geotagGroup]].forEach(([id,group])=>{
+  document.getElementById(id).addEventListener('change',e=>setOverlayVisible(group,e.target.checked));
+});
+map.on('overlayadd overlayremove',syncOverlayCheckboxes);
+syncOverlayCheckboxes();
+document.getElementById('editBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setEditMode(!editMode);});
+document.getElementById('reportToggle').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const willOpen=!document.getElementById('reportPanel').classList.contains('open');setInfo(false);setSheet('dataSheet',false);setSheet('editorSheet',false);setReportPanel(willOpen);});
+document.getElementById('closeReport').addEventListener('click',()=>setReportPanel(false));
+document.getElementById('topToggle').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const willOpen=!document.getElementById('titlebox').classList.contains('open');setReportPanel(false);setSheet('editorSheet',false);setSheet('dataSheet',false);setInfo(willOpen);});
+document.getElementById('dataBtn').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const willOpen=!document.getElementById('dataSheet').classList.contains('open');setReportPanel(false);setInfo(false);setSheet('editorSheet',false);setSheet('dataSheet',willOpen);});
+document.getElementById('closeInfo').addEventListener('click',()=>setInfo(false));
+document.getElementById('closeData').addEventListener('click',()=>setSheet('dataSheet',false));
+document.getElementById('closeEditor').addEventListener('click',closeEditor);
+document.getElementById('editorBackdrop').addEventListener('click',closeEditor);
+document.getElementById('fitBtn').addEventListener('click',()=>{if(window.iloiloCityBounds)map.fitBounds(window.iloiloCityBounds,{padding:[18,18]});setSheet('dataSheet',false);});
+document.getElementById('reloadHydroBtn').addEventListener('click',()=>{ensureAllWaterwaysVisible();toast('Showing all rivers and creeks…');loadVerifiedHydrography(true);});
+document.getElementById('reportForm').addEventListener('submit',e=>{
+  e.preventDefault(); const code=document.getElementById('f_psgc').value; const existing=floodByPSGC.get(code); const rec={psgc:code,official:document.getElementById('f_barangay').value,sitrep:existing?.sitrep||document.getElementById('f_barangay').value,district:document.getElementById('f_district').value,date:document.getElementById('f_date').value,time:timeForDisplay(document.getElementById('f_time').value),level:document.getElementById('f_level').value,area:document.getElementById('f_area').value,status:document.getElementById('f_status').value||'Flooded',severity:document.getElementById('f_severity').value};
+  if(!rec.district||!rec.date||!rec.time||!rec.level){toast('Please complete district, date, time, and flood height.');return;} const idx=currentRecords.findIndex(r=>String(r.psgc)===code); if(idx>=0){rec.no=currentRecords[idx].no;currentRecords[idx]={...currentRecords[idx],...rec};}else{rec.no=Math.max(0,...currentRecords.map(r=>Number(r.no)||0))+1;currentRecords.push(rec);} saveRecords();refreshFloodLayers();closeEditor();toast(existing?'Flood report updated.':'Barangay added to flooded list.');
+});
+document.getElementById('removeReport').addEventListener('click',()=>{if(!selectedCode||!floodByPSGC.has(selectedCode))return;if(!confirm('Remove this barangay from the flooded list?'))return;currentRecords=currentRecords.filter(r=>String(r.psgc)!==selectedCode);saveRecords();refreshFloodLayers();closeEditor();toast('Flood report removed.');});
+document.getElementById('exportBtn').addEventListener('click',()=>{const payload={format:'Iloilo City Flood Map Backup',version:1,exportedAt:new Date().toISOString(),records:currentRecords};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`iloilo_flood_map_backup_${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exported.');});
+document.getElementById('importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const records=validateRecords(JSON.parse(await file.text()));if(!records)throw new Error('Invalid backup format');if(!confirm(`Import ${records.length} flood reports and replace the current saved list?`))return;currentRecords=records;saveRecords();refreshFloodLayers();toast('Backup imported.');}catch(err){toast('Import failed: '+err.message);}finally{e.target.value='';}});
+document.getElementById('resetBtn').addEventListener('click',()=>{if(!confirm('Reset to the original 56 SitRep records?'))return;currentRecords=cloneBaseline();saveRecords();refreshFloodLayers();toast('Reset to original 56 records.');});
+setReportPanel(false); setInfo(false); setSheet('dataSheet',false); setSheet('editorSheet',false); updateDistricts(); ensureAllWaterwaysVisible();
+
+loadVerifiedHydrography();
+</script>
+</body>
+</html>
